@@ -1,0 +1,46 @@
+name: Check package template
+
+on: [push, pull_request, merge_group, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  template:
+    if: github.repository == 'getpatched/packaging-template'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: starter
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: getpatched/actions
+          ref: a777d68174a0c9ec801c2f59918121c17eb7c51b
+          path: lab/tooling
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: getpatched/platform
+          ref: 21ee0cf10d18bb76e92d982d4d173459a2031b7a
+          path: lab/platform
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: getpatched/packaging-libgit2
+          ref: dc0f86e4fd044a9436ae8b196a42fd18acab562f
+          path: lab/recipe
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: getpatched/platform
+          ref: caaa1e87a0ec1b798f9c1ce40aa1e5ffaffb02b4
+          path: lab/directory
+          persist-credentials: false
+      - name: Validate baseline generation with the pinned tooling and catalogue
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install jsonschema==4.25.1
+          "$RUNNER_TEMP/venv/bin/python" -B starter/.starter/check.py lab

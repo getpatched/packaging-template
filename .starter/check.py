@@ -1,0 +1,96 @@
+"""Run in a disposable directory with the four public checkouts used by template CI."""
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from create import HERE, PLATFORM, TOOLING
+
+
+def check(lab):
+    sys.path.insert(0, str(lab / "directory/scripts"))
+    from recipe_directory import generate
+    from recipe_handoff import TOOLING as accepted
+
+    workflow = (HERE / "package-ci.yml").read_text()
+    assert accepted == TOOLING and workflow.count("package-ci.yml@" + TOOLING) == 2
+    assert workflow.count("tooling_ref: " + TOOLING) == 2
+    assert "paired_scan: true" in workflow and "contents: read" in workflow
+    assert "secrets:" not in workflow and "write" not in workflow
+    assert PLATFORM in (lab / "tooling/.github/workflows/package-ci.yml").read_text()
+    assert (HERE.parent / ".getpatched-template").read_bytes() == b"getpatched/packaging-template/v1\n"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        inputs = root / "inputs"
+        shutil.copytree(HERE / "example", inputs)
+        notices = lab / "recipe/LICENSES"
+        shutil.copyfile(notices / "ubuntu-source-copyright", inputs / "source-copyright")
+        shutil.copyfile(notices / "upstream-COPYING", inputs / "upstream-COPYING")
+        output = root / "packaging-libgit2"
+        spec = inputs / "recipe.json"
+        original = spec.read_text()
+        for target in json.loads(original)["targets"]:
+            path = "targets/ubuntu/" + target["base"]["codename"] + "-amd64.json"
+            known = json.loads((lab / "recipe" / path).read_text())
+            assert all(known[k] == v for k, v in target.items())
+        command = [sys.executable, "-IB", HERE / "create.py", "--inputs", inputs,
+                   "--platform", lab / "platform", "--tooling", lab / "tooling", "--output", output]
+
+        def reject(reason):
+            result = subprocess.run(command, capture_output=True, text=True)
+            assert result.returncode and reason in result.stderr, result.stderr
+            assert not output.exists()
+
+        for field, value, reason in [
+            ("releaseAccess", {}, "Only baseline"),
+            ("patches", ["unexpected"], "Only baseline"),
+            ("id", "ubuntu-unknown-amd64", "Unknown or duplicate"),
+            ("id", "ubuntu-focal-amd64", "Unknown or duplicate"),
+        ]:
+            data = json.loads(original)
+            data["targets"][1][field] = value
+            spec.write_text(json.dumps(data))
+            reject(reason)
+        spec.write_text(original.replace('"sha256": "', '"sha256": "bad'))
+        reject("does not match")
+        spec.write_text(original.replace('"release": "20.04"', '"release": "12"'))
+        reject("Target identity")
+        spec.write_text(original)
+        smoke = inputs / "ci/ubuntu-jammy-amd64/smoke.sh"
+        smoke.unlink()
+        reject("Missing smoke.sh")
+        smoke.symlink_to(HERE / "example/ci/ubuntu-jammy-amd64/smoke.sh")
+        reject("regular file")
+        smoke.unlink()
+        shutil.copyfile(HERE / "example/ci/ubuntu-jammy-amd64/smoke.sh", smoke)
+        for script in inputs.glob("ci/*/*.sh"):
+            subprocess.run(["bash", "-n", script], check=True)
+
+        matrix = subprocess.check_output(command, text=True).splitlines()[0]
+        expected = ["ubuntu-focal-amd64", "ubuntu-jammy-amd64"]
+        assert [x["target"] for x in json.loads(matrix)["include"]] == expected
+        assert not (output / "requests").exists() and not (output / ".starter").exists()
+        assert (output / ".github/workflows/package-ci.yml").read_text() == workflow
+        assert subprocess.run(command, capture_output=True).returncode
+        for target in expected:
+            assert (output / "ci" / target / "smoke.sh").is_file()
+            assert "releaseAccess" not in json.loads((output / "targets/ubuntu" / (target[7:] + ".json")).read_text())
+
+        def git(*args):
+            subprocess.run(["git", "-C", output, *args], check=True)
+
+        git("init", "-q", "-b", "main")
+        git("add", ".")
+        git("-c", "user.name=Template", "-c", "user.email=template@example.invalid",
+            "commit", "-q", "--no-gpg-sign", "-m", "Check public inventory")
+        rows = json.loads(generate(root, "packaging-template main\npackaging-libgit2 main", False))
+        assert [row["target"] for row in rows] == expected
+        assert all(row["state"] == "baseline" and not row["patches"] for row in rows)
+        print("Validated both template targets, workflow pins, rejection cases and catalogue rows")
+
+
+if __name__ == "__main__":
+    check(Path(sys.argv[1]).resolve())
