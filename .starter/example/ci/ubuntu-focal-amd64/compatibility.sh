@@ -4,6 +4,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cat > "$work/consumer.c" <<'C'
 #include <assert.h>
+#include <stdlib.h>
 #include <git2.h>
 #include <string.h>
 
@@ -27,7 +28,7 @@ int main(int argc, char **argv) {
     git_odb_free(odb);
     git_repository_free(repo);
     git_libgit2_shutdown();
-    return 0;
+    return EXIT_SUCCESS;
 }
 C
 cc -std=c99 -Wall -Wextra -Werror "$work/consumer.c" -lgit2 -o "$work/consumer"

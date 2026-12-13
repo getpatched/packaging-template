@@ -12,8 +12,8 @@ Use Git, Bash and Python 3.11+ in an empty directory. First follow [step 1 of th
 ```bash
 set -eu
 git clone https://github.com/getpatched/packaging-template.git starter
-git -C tooling fetch origin eaf5596e4868cfbcb7e66fe546768c8044ada067
-git -C tooling switch --detach eaf5596e4868cfbcb7e66fe546768c8044ada067
+git -C tooling fetch origin 315e5589f7644fbefadc1c5359d9be38c3d34be2
+git -C tooling switch --detach 315e5589f7644fbefadc1c5359d9be38c3d34be2
 python3 -m venv .venv
 .venv/bin/python -m pip install -r starter/.starter/requirements.txt
 cp -R starter/.starter/example inputs

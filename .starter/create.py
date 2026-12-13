@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 
 HERE = Path(__file__).resolve().parent
-TOOLING = "eaf5596e4868cfbcb7e66fe546768c8044ada067"
+TOOLING = "315e5589f7644fbefadc1c5359d9be38c3d34be2"
 PLATFORM = "21ee0cf10d18bb76e92d982d4d173459a2031b7a"
 HOOKS = {"smoke.sh", "smoke-dependencies.txt", "compatibility.sh",
          "compatibility-dependencies.txt", "autopkgtest.sh", "dependencies.txt",

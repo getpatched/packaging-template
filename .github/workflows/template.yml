@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: getpatched/actions
-          ref: eaf5596e4868cfbcb7e66fe546768c8044ada067
+          ref: 315e5589f7644fbefadc1c5359d9be38c3d34be2
           path: lab/tooling
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
