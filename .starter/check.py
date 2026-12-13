@@ -12,9 +12,12 @@ from create import HERE, PLATFORM, TOOLING
 def check(lab):
     sys.path.insert(0, str(lab / "directory/scripts"))
     from recipe_directory import generate
-    from recipe_handoff import TOOLING as accepted
+    from recipe_handoff import BASELINE_TOOLING as accepted
 
     workflow = (HERE / "package-ci.yml").read_text()
+    assert "  schedule:\n    - cron: '23 5 * * 2'" in workflow
+    assert "  package:\n    if: ${{ !inputs.drift && !(github.event_name == 'push' && github.event.deleted) }}" in workflow
+    assert "  drift:\n    if: github.event_name == 'schedule' || inputs.drift" in workflow
     assert accepted == TOOLING and workflow.count("package-ci.yml@" + TOOLING) == 2
     assert workflow.count("tooling_ref: " + TOOLING) == 2
     assert "paired_scan: true" in workflow and "contents: read" in workflow
@@ -84,6 +87,23 @@ def check(lab):
         reject("regular file")
         smoke.unlink()
         shutil.copyfile(HERE / "example/ci/ubuntu-jammy-amd64/smoke.sh", smoke)
+        profiles = smoke.with_name("test-matrix.json")
+        coverage = smoke.with_name("coverage.sh")
+        for path in (coverage, profiles):
+            saved = path.read_bytes()
+            path.unlink()
+            reject("Pair test-matrix.json and coverage.sh")
+            path.write_bytes(saved)
+        # Exercise the example's registration check with a list-only command.
+        guard = coverage.read_text().split(" | python3 -c '\n", 1)[1].split("\n'\n", 1)[0]
+        listing = {"tests": [dict(name="invasive", command=[str(Path.cwd() / "libgit2_clar"), "-l"])]}
+        negative = subprocess.run([sys.executable, "-I", "-c", guard], input=json.dumps(listing),
+                                  capture_output=True, text=True)
+        assert negative.returncode and "Expected the upstream invasive Clar suite" in negative.stderr
+        saved = profiles.read_bytes()
+        profiles.write_text('{"schemaVersion":1,"profiles":[]}')
+        reject("Expected test matrix")
+        profiles.write_bytes(saved)
         for script in inputs.glob("ci/*/*.sh"):
             subprocess.run(["bash", "-n", script], check=True)
 
@@ -94,6 +114,9 @@ def check(lab):
         assets.write_text(json.dumps(dict(schemaVersion=1, assets=[asset])))
         matrix = subprocess.check_output(command, text=True).splitlines()[0]
         assert (output / "ci/ubuntu-jammy-amd64/test-assets.json").read_bytes() == assets.read_bytes()
+        for path in (profiles, coverage):
+            assert (output / "ci/ubuntu-jammy-amd64" / path.name).read_bytes() == path.read_bytes()
+        assert "ci/ubuntu-jammy-amd64/test-matrix.json" in (output / "README.md").read_text()
         expected = ["ubuntu-focal-amd64", "ubuntu-jammy-amd64"]
         assert [x["target"] for x in json.loads(matrix)["include"]] == expected
         assert not (output / "requests").exists() and not (output / ".starter").exists()

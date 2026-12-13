@@ -13,12 +13,13 @@ from urllib.parse import urlsplit
 from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 
 HERE = Path(__file__).resolve().parent
-TOOLING = "634a9768e50b6794b70cf7acf8585cf96acb6060"
+TOOLING = "20dc96a00b1464032d004d745e774549a4730728"
 PLATFORM = "21ee0cf10d18bb76e92d982d4d173459a2031b7a"
 HOOKS = {"smoke.sh", "smoke-dependencies.txt", "compatibility.sh",
          "compatibility-dependencies.txt", "autopkgtest.sh", "dependencies.txt",
          "upstream-tests.json", "upstream.sh", "native-tests.json", "test-assets.json",
-         "baseline-versions.json", "archive-snapshots.json"}
+         "baseline-versions.json", "archive-snapshots.json", "build-user.txt",
+         "test-matrix.json", "coverage.sh"}
 
 
 def require(ok, message):
@@ -89,6 +90,10 @@ def render(inputs, out, platform, tooling):
         require("compatibility.sh" in files, f"Missing compatibility.sh for {key}")
         require(len(files & {"native-tests.json", "upstream-tests.json", "upstream.sh"}) == 1,
                 f"Choose exactly one upstream evidence source for {key}")
+        require(("test-matrix.json" in files) == ("coverage.sh" in files),
+                f"Pair test-matrix.json and coverage.sh for {key}")
+        if "test-matrix.json" in files:
+            rows[-1] = rows[-1][:-1] + f"· [Source comparisons](ci/{key}/test-matrix.json) |"
         for file in files:
             copy_file(folder / file, out / "ci" / key / file)
     require(ids == {p.name for p in (inputs / "ci").iterdir()}, "CI folders must match the targets")
