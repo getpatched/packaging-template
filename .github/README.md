@@ -14,8 +14,8 @@ Use Git, Bash and Python 3.11+ in an empty directory. First follow [step 1 of th
 ```bash
 set -eu
 git clone https://github.com/getpatched/packaging-template.git starter
-git -C tooling fetch origin 634a9768e50b6794b70cf7acf8585cf96acb6060
-git -C tooling switch --detach 634a9768e50b6794b70cf7acf8585cf96acb6060
+git -C tooling fetch origin 20dc96a00b1464032d004d745e774549a4730728
+git -C tooling switch --detach 20dc96a00b1464032d004d745e774549a4730728
 python3 -m venv .venv
 .venv/bin/python -m pip install -r starter/.starter/requirements.txt
 cp -R starter/.starter/example inputs
@@ -72,6 +72,16 @@ Follow [patches](https://github.com/getpatched/docs/blob/main/guides/patches.md)
 
 ## Maintain the template
 
-[Template CI](https://github.com/getpatched/packaging-template/blob/main/.github/workflows/template.yml) tests generation, invalid inputs, pins and catalogue discovery using temporary Git trees. To reproduce it, add a fourth checkout named `directory` at the Platform directory commit shown in that workflow and run `.venv/bin/python -B starter/.starter/check.py .` in the lab. Update the caller, generator, test checkouts and handbook together when trusted pins change. Existing repositories keep their own reviewed pins.
+[Template CI](https://github.com/getpatched/packaging-template/blob/main/.github/workflows/template.yml) tests generation, invalid inputs, pins and catalogue discovery using temporary Git trees. To reproduce these generation checks, add a fourth checkout named `directory` at the Platform directory commit shown in that workflow and run `.venv/bin/python -B starter/.starter/check.py .` in the lab. To reproduce the separate Jammy build, use a disposable Linux amd64 runner with Docker and run the final workflow step with its checkout paths and a fresh `RUNNER_TEMP` containing the virtual environment at `venv`. Update the caller, generator, test checkouts and handbook together when trusted pins change. Existing repositories keep their own reviewed pins.
 
 [MIT](https://github.com/getpatched/packaging-template/blob/main/LICENSE) covers GetPatched contributions. Original packages keep their own licenses.
+
+### Compare baseline and patched source tests
+
+The [Jammy example](../.starter/example/ci/ubuntu-jammy-amd64/test-matrix.json) tracks one CTest registration
+for the upstream invasive Clar suite. It counts that registration once, without claiming individual Clar case coverage.
+Adapt the paired `test-matrix.json` and `coverage.sh` files to each package. Declare the expected test IDs
+before the harness runs and verify the configured features. Follow the [shared result format](https://github.com/getpatched/actions/blob/20dc96a00b1464032d004d745e774549a4730728/README.md#supplemental-source-comparisons).
+The profile supplements the required upstream, installed and compatibility checks. A missing case, nonpass or
+failed command blocks CI. The weekly default-branch schedule runs both the pinned checks and signed-index drift.
+Scheduled evidence cannot authorize a release. The starter tooling pin is for new baselines only.
