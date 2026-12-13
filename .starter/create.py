@@ -13,11 +13,11 @@ from urllib.parse import urlsplit
 from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 
 HERE = Path(__file__).resolve().parent
-TOOLING = "a777d68174a0c9ec801c2f59918121c17eb7c51b"
+TOOLING = "eaf5596e4868cfbcb7e66fe546768c8044ada067"
 PLATFORM = "21ee0cf10d18bb76e92d982d4d173459a2031b7a"
 HOOKS = {"smoke.sh", "smoke-dependencies.txt", "compatibility.sh",
          "compatibility-dependencies.txt", "autopkgtest.sh", "dependencies.txt",
-         "upstream-tests.json", "upstream.sh", "test-assets.json",
+         "upstream-tests.json", "upstream.sh", "native-tests.json", "test-assets.json",
          "baseline-versions.json", "archive-snapshots.json"}
 
 
@@ -81,12 +81,14 @@ def render(inputs, out, platform, tooling):
               packageVersion=version + "+getpatched1", releaseSerial=1, patches=[], status="ci-baseline"))
         refs.append({"id": key, "file": path})
         rows.append(f'| [{key}]({path}) | {version} | {", ".join(target["binaryPackages"])} | '
-                    f'{profile["sourceBranch"]} | [Installed check](ci/{key}/smoke.sh) |')
+                    f'{profile["sourceBranch"]} | [Smoke](ci/{key}/smoke.sh) · [Compatibility](ci/{key}/compatibility.sh) |')
         folder = inputs / "ci" / key
         require(not folder.is_symlink(), "Use a real target directory")
         files = {f.name for f in folder.iterdir()}
         require("smoke.sh" in files and files <= HOOKS, f"Missing smoke.sh or unknown hook for {key}")
-        require(not {"upstream-tests.json", "upstream.sh"} <= files, "Choose one upstream test entry point")
+        require("compatibility.sh" in files, f"Missing compatibility.sh for {key}")
+        require(len(files & {"native-tests.json", "upstream-tests.json", "upstream.sh"}) == 1,
+                f"Choose exactly one upstream evidence source for {key}")
         for file in files:
             copy_file(folder / file, out / "ci" / key / file)
     require(ids == {p.name for p in (inputs / "ci").iterdir()}, "CI folders must match the targets")

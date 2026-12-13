@@ -3,7 +3,7 @@
 Start one public `getpatched/packaging-<source>` repository per Debian source package.
 [Use this template](https://github.com/getpatched/packaging-template/generate) · [Package handbook](https://github.com/getpatched/docs/blob/main/guides/packages.md) · [Report privately](https://github.com/getpatched/platform/security/advisories/new)
 
-The starter creates a **CI-only baseline**. Each target has a pinned source, a distribution profile, a list of binaries and a required installed-package smoke test. One small [caller](https://github.com/getpatched/packaging-template/blob/main/.starter/package-ci.yml) delegates builds, test APT signing, source retrieval, installation and paired scans to [GetPatched Actions](https://github.com/getpatched/actions). A separate weekly drift check covers the default branch. The starter has no release request, signing credentials or publication step.
+The starter creates a **CI-only baseline**. Each target has a pinned source, a distribution profile, a list of binaries and required installed smoke and compatibility tests, and an upstream evidence source. One small [caller](https://github.com/getpatched/packaging-template/blob/main/.starter/package-ci.yml) delegates builds, test APT signing, source retrieval, installation and paired scans to [GetPatched Actions](https://github.com/getpatched/actions). A separate weekly drift check covers the default branch. The starter has no release request, signing credentials or publication step.
 
 ## Try it locally
 
@@ -12,6 +12,8 @@ Use Git, Bash and Python 3.11+ in an empty directory. First follow [step 1 of th
 ```bash
 set -eu
 git clone https://github.com/getpatched/packaging-template.git starter
+git -C tooling fetch origin eaf5596e4868cfbcb7e66fe546768c8044ada067
+git -C tooling switch --detach eaf5596e4868cfbcb7e66fe546768c8044ada067
 python3 -m venv .venv
 .venv/bin/python -m pip install -r starter/.starter/requirements.txt
 cp -R starter/.starter/example inputs
@@ -56,13 +58,15 @@ git diff --cached --check -- . ':(exclude)LICENSES/**'
 | `targets[]` inside that file | `id`, `base`, `source`, `binaryPackages` and `changelog`. Match the [pinned profiles](https://github.com/getpatched/platform/blob/21ee0cf10d18bb76e92d982d4d173459a2031b7a/packages.json). Authenticate each source version, descriptor and archive against the signed distribution index. Record uploader verification separately. |
 | `source-copyright` and `upstream-COPYING` | Exact redistributable notices covering every selected target. Preserve additional license texts and attribution in the generated tree as needed. |
 | `ci/<target-id>/smoke.sh` | A Bash test of ordinary installed behavior that fails on incorrect output. Include `smoke-dependencies.txt` as needed. |
-| Optional `ci/<target-id>/` files | Add an offline `upstream-tests.json` or `upstream.sh` when needed beyond the native package tests. Include dependencies, compatibility checks, distro tests and snapshot overrides per [testing](https://github.com/getpatched/docs/blob/main/guides/testing.md). Review every hook. Place any shared helpers directly in the generated recipe. |
+| `ci/<target-id>/compatibility.sh` | Check a distinct API, consumer or format against installed binaries. The example compiles a C client and checks a Git object round trip. Add `compatibility-dependencies.txt` as needed. |
+| Upstream evidence in each CI folder | Choose exactly one of `native-tests.json` (reviewed native minimum), `upstream-tests.json` (one positive harness result per test command, mark setup with `"setup": true`) or `upstream.sh` (must write passing JUnit). See the [required evidence contract](https://github.com/getpatched/actions#required-test-evidence). |
+| Optional `ci/<target-id>/` files | Distro hooks must write passing `/reports/autopkgtest-summary.txt` rows. Include dependencies, compatibility checks, distro tests and snapshot overrides per [testing](https://github.com/getpatched/docs/blob/main/guides/testing.md). Review every hook. Place any shared helpers directly in the generated recipe. |
 
 The initial tree pins one vendor version per target and uses `+getpatched1`. Record kernel constraints and native evidence separately. A container establishes userspace coverage only. Keep the generated README current as the recipe evolves.
 
 ## From baseline to a reviewed fix
 
-Follow [patches](https://github.com/getpatched/docs/blob/main/guides/patches.md) for scope, hashes, notices and fixture evidence. Change metadata and target states together, select the patch, update the changelog and serial, and verify baseline reproduction and patched behavior. Review access policy and Platform enrollment separately. Only eligible maintained-branch builds can enter the [package-owned verification queue](https://github.com/getpatched/docs/blob/main/guides/releases.md). Never copy another package's request.
+Follow [patches](https://github.com/getpatched/docs/blob/main/guides/patches.md) for scope, hashes, notices and fixture evidence. Change metadata and target states together, select the patch, update the changelog and serial, and verify baseline reproduction and patched behavior. Unapproved skips and ignored failures block CI. Keep exceptions in reviewed shared tooling. Platform must verify every enrolled CVE against installed baseline and patched packages before staging. Review access policy and Platform enrollment separately. Only eligible maintained-branch builds can enter the [package-owned verification queue](https://github.com/getpatched/docs/blob/main/guides/releases.md). Never copy another package's request.
 
 ## Maintain the template
 

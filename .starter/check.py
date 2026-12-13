@@ -65,6 +65,19 @@ def check(lab):
         reject("Target identity")
         spec.write_text(original)
         smoke = inputs / "ci/ubuntu-jammy-amd64/smoke.sh"
+        for filename, reason in (("compatibility.sh", "Missing compatibility.sh"),
+                                 ("native-tests.json", "exactly one upstream")):
+            path = smoke.with_name(filename)
+            original_file = path.read_bytes()
+            path.unlink()
+            reject(reason)
+            path.write_bytes(original_file)
+        smoke.with_name("native-tests.json").write_text('{"format":"ctest","minimum":0}')
+        reject("positive minimum")
+        smoke.with_name("native-tests.json").write_bytes(original_file)
+        smoke.with_name("upstream.sh").write_text("true")
+        reject("exactly one upstream")
+        smoke.with_name("upstream.sh").unlink()
         smoke.unlink()
         reject("Missing smoke.sh")
         smoke.symlink_to(HERE / "example/ci/ubuntu-jammy-amd64/smoke.sh")
@@ -87,7 +100,8 @@ def check(lab):
         assert (output / ".github/workflows/package-ci.yml").read_text() == workflow
         assert subprocess.run(command, capture_output=True).returncode
         for target in expected:
-            assert (output / "ci" / target / "smoke.sh").is_file()
+            for name in ("smoke.sh", "compatibility.sh", "native-tests.json"):
+                assert (output / "ci" / target / name).read_bytes() == (inputs / "ci" / target / name).read_bytes()
             assert "releaseAccess" not in json.loads((output / "targets/ubuntu" / (target[7:] + ".json")).read_text())
 
         def git(*args):
