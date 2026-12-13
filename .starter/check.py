@@ -54,6 +54,11 @@ def check(lab):
             data["targets"][1][field] = value
             spec.write_text(json.dumps(data))
             reject(reason)
+        for field in ("publication", "publishedAt"):
+            data = json.loads(original)
+            data["targets"][0]["source"][field] = "invalid"
+            spec.write_text(json.dumps(data))
+            reject("is not a")
         spec.write_text(original.replace('"sha256": "', '"sha256": "bad'))
         reject("does not match")
         spec.write_text(original.replace('"release": "20.04"', '"release": "12"'))
@@ -69,7 +74,13 @@ def check(lab):
         for script in inputs.glob("ci/*/*.sh"):
             subprocess.run(["bash", "-n", script], check=True)
 
+        # Exercise the optional sibling module import in recipe_ci without any downloads.
+        assets = smoke.with_name("test-assets.json")
+        asset = dict(name="fixture.dat", url="https://download.gnome.org/fixture.dat",
+                     bytes=4, sha256="a" * 64)
+        assets.write_text(json.dumps(dict(schemaVersion=1, assets=[asset])))
         matrix = subprocess.check_output(command, text=True).splitlines()[0]
+        assert (output / "ci/ubuntu-jammy-amd64/test-assets.json").read_bytes() == assets.read_bytes()
         expected = ["ubuntu-focal-amd64", "ubuntu-jammy-amd64"]
         assert [x["target"] for x in json.loads(matrix)["include"]] == expected
         assert not (output / "requests").exists() and not (output / ".starter").exists()

@@ -10,7 +10,7 @@ import sys
 import tempfile
 from urllib.parse import urlsplit
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 
 HERE = Path(__file__).resolve().parent
 TOOLING = "a777d68174a0c9ec801c2f59918121c17eb7c51b"
@@ -46,9 +46,11 @@ def unique(pairs):
 
 
 def render(inputs, out, platform, tooling):
+    formats = FormatChecker(formats=["uri", "date-time"])
+
     def write(path, schema, value):
         definition = json.loads((platform / f"schemas/{schema}.schema.json").read_text())
-        Draft202012Validator(definition).validate(value)
+        Draft202012Validator(definition, format_checker=formats).validate(value)
         (out / path).parent.mkdir(parents=True, exist_ok=True)
         (out / path).write_text(json.dumps(value, indent=2) + "\n")
 
@@ -128,7 +130,8 @@ installed-package checks, signed source retrieval and paired scan evidence.
 See the [maintainer handbook](https://github.com/getpatched/docs) before adding patches or requesting publication.
 [MIT](LICENSE) covers GetPatched contributions. Preserve [third-party notices](LICENSES/).
 """)
-    subprocess.run([sys.executable, "-IB", tooling / "scripts/recipe_ci.py", "--platform", platform,
+    # recipe_ci imports test_assets from the pinned tooling directory when requested.
+    subprocess.run([sys.executable, "-EBs", tooling / "scripts/recipe_ci.py", "--platform", platform,
                     "--recipe", out, "--repository", repository], check=True,
                    env={k: v for k, v in os.environ.items() if k != "GITHUB_OUTPUT"})
     return repository.split("/")[1]
@@ -153,5 +156,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as error:
+    except (ValidationError, ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as error:
         sys.exit(f"Cannot create recipe: {error}")

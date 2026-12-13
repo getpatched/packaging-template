@@ -13,7 +13,7 @@ Use Git, Bash and Python 3.11+ in an empty directory. First follow [step 1 of th
 set -eu
 git clone https://github.com/getpatched/packaging-template.git starter
 python3 -m venv .venv
-.venv/bin/python -m pip install jsonschema==4.25.1
+.venv/bin/python -m pip install -r starter/.starter/requirements.txt
 cp -R starter/.starter/example inputs
 cp recipe/LICENSES/ubuntu-source-copyright inputs/source-copyright
 cp recipe/LICENSES/upstream-COPYING inputs/upstream-COPYING

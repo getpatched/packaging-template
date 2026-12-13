@@ -42,5 +42,5 @@ jobs:
       - name: Validate baseline generation with the pinned tooling and catalogue
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/python" -m pip install jsonschema==4.25.1
+          "$RUNNER_TEMP/venv/bin/python" -m pip install -r starter/.starter/requirements.txt
           "$RUNNER_TEMP/venv/bin/python" -B starter/.starter/check.py lab
