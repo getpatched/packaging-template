@@ -5,6 +5,8 @@ Start one public `getpatched/packaging-<source>` repository per Debian source pa
 
 The starter creates a **CI-only baseline**. Each target has a pinned source, a distribution profile, a list of binaries and required installed smoke and compatibility tests, and an upstream evidence source. One small [caller](https://github.com/getpatched/packaging-template/blob/main/.starter/package-ci.yml) delegates builds, test APT signing, source retrieval, installation and paired scans to [GetPatched Actions](https://github.com/getpatched/actions). A separate weekly drift check covers the default branch. The starter has no release request, signing credentials or publication step.
 
+For upstream data used during the native build, see [pinned test fixtures](https://github.com/getpatched/docs/blob/main/guides/testing.md#supply-test-data-before-the-build). Keep release handoff pins aligned with Platform when a baseline becomes a release candidate.
+
 ## Try it locally
 
 Use Git, Bash and Python 3.11+ in an empty directory. First follow [step 1 of the handbook lab](https://github.com/getpatched/docs/blob/main/guides/setup.md#1-check-out-the-three-inputs) to get the trusted `tooling`, `platform` and `recipe` checkouts. Run the following from `getpatched-lab`. Keep these detached checkouts clean. Only use trusted copies as the generator runs their Python code.
@@ -12,8 +14,8 @@ Use Git, Bash and Python 3.11+ in an empty directory. First follow [step 1 of th
 ```bash
 set -eu
 git clone https://github.com/getpatched/packaging-template.git starter
-git -C tooling fetch origin e2f2ea3c995fb909b73d7bb643177315bf058798
-git -C tooling switch --detach e2f2ea3c995fb909b73d7bb643177315bf058798
+git -C tooling fetch origin 72cb4bfc106a695a1966d47ad6279c37e08434e5
+git -C tooling switch --detach 72cb4bfc106a695a1966d47ad6279c37e08434e5
 python3 -m venv .venv
 .venv/bin/python -m pip install -r starter/.starter/requirements.txt
 cp -R starter/.starter/example inputs

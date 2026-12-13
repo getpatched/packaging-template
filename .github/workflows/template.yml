@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: getpatched/actions
-          ref: e2f2ea3c995fb909b73d7bb643177315bf058798
+          ref: 72cb4bfc106a695a1966d47ad6279c37e08434e5
           path: lab/tooling
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: getpatched/platform
-          ref: 2df325f3d551df878bb28e213b79694497ce4dbd
+          ref: e6e0df0793686a4b4f8a0b35d78af4d67bd73b57
           path: lab/directory
           persist-credentials: false
       - name: Validate baseline generation with the pinned tooling and catalogue
