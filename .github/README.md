@@ -68,6 +68,13 @@ The initial tree pins one vendor version per target and uses `+getpatched1`. Rec
 
 ## From baseline to a reviewed fix
 
+After the first complete recipe merges, check the [daily maintenance report](https://github.com/getpatched/platform/blob/main/docs/maintenance.md).
+Platform discovers public recipes automatically. Propose a reviewed entry in
+`maintenance-upstreams.json` for a new source or release series, including
+the upstream feed, accepted tag format and starting references. A missing
+mapping is an investigation item. Keep the template marker until the
+complete recipe is ready and never add issue-writing credentials here.
+
 Follow [patches](https://github.com/getpatched/docs/blob/main/guides/patches.md) for scope, hashes, notices and fixture evidence. Change metadata and target states together, select the patch, update the changelog and serial, and verify baseline reproduction and patched behavior. Unapproved skips and ignored failures block CI. Keep exceptions in reviewed shared tooling. Platform must verify every enrolled CVE against installed baseline and patched packages before staging. Review access policy and Platform enrollment separately. Only eligible maintained-branch builds can enter the [package-owned verification queue](https://github.com/getpatched/docs/blob/main/guides/releases.md). Never copy another package's request.
 
 ## Maintain the template
