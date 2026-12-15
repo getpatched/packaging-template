@@ -66,6 +66,12 @@ git diff --cached --check -- . ':(exclude)LICENSES/**'
 
 The initial tree pins one vendor version per target and uses `+getpatched1`. Record kernel constraints and native evidence separately. A container establishes userspace coverage only. Keep the generated README current as the recipe evolves.
 
+For inherited native Perl TAP skips or TODOs, follow the [stock control and review procedure](https://github.com/getpatched/actions/blob/49148b90258e8e28911d58a27c6c0d844f102090/INHERITED-TAP.md). Store the exact pending inventory only in `ci/<target-id>/inherited-tap.json` in the owning package repository. Keep raw logs private. Check the actual Package CI workflow and tooling pins support package-local review. A new patch set or changed build inputs need new evidence. Never add a package exception to shared Actions, copy approval fields or dismiss new failures.
+
+Use the package PR to main as the review URL. Leave reviewer and date fields empty for the independent human review. Document uncovered behavior, alternate tests and the private evidence location in the private handoff. Require independent reproduction and GitHub approval of the completed head by a different organization member or owner. Rerun CI after approval. Keep the PR in draft while blocked. Never use a baseline record for a patched candidate.
+
+Generation checks use the standard starter checkouts above. When a target supplies `inherited-tap.json`, the generated caller selects a different Actions revision. Before adoption use a second clean tooling checkout at the generated caller’s exact `tooling_ref` and a second Platform checkout at the commit in that tooling’s Package CI workflow. Repeat recipe validation for each target with those checkouts and require full Package CI. Starter validation alone does not verify TAP approval.
+
 ## From baseline to a reviewed fix
 
 After the first complete recipe merges, check the [daily maintenance report](https://github.com/getpatched/platform/blob/main/docs/maintenance.md).
@@ -75,7 +81,7 @@ the upstream feed, accepted tag format and starting references. A missing
 mapping is an investigation item. Keep the template marker until the
 complete recipe is ready and never add issue-writing credentials here.
 
-Follow [patches](https://github.com/getpatched/docs/blob/main/guides/patches.md) for scope, hashes, notices and fixture evidence. Change metadata and target states together, select the patch, update the changelog and serial, and verify baseline reproduction and patched behavior. Unapproved skips and ignored failures block CI. Keep exceptions in reviewed shared tooling. Platform must verify every enrolled CVE against installed baseline and patched packages before staging. Review access policy and Platform enrollment separately. Only eligible maintained-branch builds can enter the [package-owned verification queue](https://github.com/getpatched/docs/blob/main/guides/releases.md). Never copy another package's request.
+Follow [patches](https://github.com/getpatched/docs/blob/main/guides/patches.md) for scope, hashes, notices and fixture evidence. Change metadata and target states together, select the patch, update the changelog and serial, and verify baseline reproduction and patched behavior. Unapproved skips and ignored failures block CI. Use package-local records for inherited native Perl TAP. Existing shared skip records apply only to their separate supported cases. Platform must verify every enrolled CVE against installed baseline and patched packages before staging. Review access policy and Platform enrollment separately. Only eligible maintained-branch builds can enter the [package-owned verification queue](https://github.com/getpatched/docs/blob/main/guides/releases.md). Never copy another package's request.
 
 ## Maintain the template
 
