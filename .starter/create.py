@@ -15,7 +15,7 @@ from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 HERE = Path(__file__).resolve().parent
 TOOLING = "20dc96a00b1464032d004d745e774549a4730728"
 PLATFORM = "21ee0cf10d18bb76e92d982d4d173459a2031b7a"
-TAP_TOOLING = "49e78d3eb08b55a4a91eee8a3bc3c9fc82d11aa8"
+TAP_TOOLING = "bca95b20100c49590c046240ee490f05684b2bad"
 HOOKS = {"inherited-tap.json", "smoke.sh", "smoke-dependencies.txt", "compatibility.sh",
          "compatibility-dependencies.txt", "autopkgtest.sh", "dependencies.txt",
          "upstream-tests.json", "upstream.sh", "native-tests.json", "test-assets.json",
@@ -119,6 +119,8 @@ def render(inputs, out, platform, tooling):
         caller = out / ".github/workflows/package-ci.yml"
         workflow = caller.read_text()
         require(workflow.count(TOOLING) == 4, "Expected matching baseline workflow and tooling pins")
+        require(workflow.count("  contents: read") == 1, "Expected read-only baseline permissions")
+        workflow = workflow.replace("  contents: read", '  contents: read\n  pull-requests: read\n  statuses: read')
         caller.write_text(workflow.replace(TOOLING, TAP_TOOLING))
     (out / "tests/fixtures").mkdir(parents=True)
     (out / "tests/fixtures/README.md").write_text(
