@@ -15,7 +15,7 @@ from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 HERE = Path(__file__).resolve().parent
 TOOLING = "20dc96a00b1464032d004d745e774549a4730728"
 PLATFORM = "21ee0cf10d18bb76e92d982d4d173459a2031b7a"
-TAP_TOOLING = "49148b90258e8e28911d58a27c6c0d844f102090"
+TAP_TOOLING = "49e78d3eb08b55a4a91eee8a3bc3c9fc82d11aa8"
 HOOKS = {"inherited-tap.json", "smoke.sh", "smoke-dependencies.txt", "compatibility.sh",
          "compatibility-dependencies.txt", "autopkgtest.sh", "dependencies.txt",
          "upstream-tests.json", "upstream.sh", "native-tests.json", "test-assets.json",
