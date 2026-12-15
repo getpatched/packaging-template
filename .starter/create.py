@@ -15,7 +15,8 @@ from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 HERE = Path(__file__).resolve().parent
 TOOLING = "20dc96a00b1464032d004d745e774549a4730728"
 PLATFORM = "21ee0cf10d18bb76e92d982d4d173459a2031b7a"
-HOOKS = {"smoke.sh", "smoke-dependencies.txt", "compatibility.sh",
+TAP_TOOLING = "49148b90258e8e28911d58a27c6c0d844f102090"
+HOOKS = {"inherited-tap.json", "smoke.sh", "smoke-dependencies.txt", "compatibility.sh",
          "compatibility-dependencies.txt", "autopkgtest.sh", "dependencies.txt",
          "upstream-tests.json", "upstream.sh", "native-tests.json", "test-assets.json",
          "baseline-versions.json", "archive-snapshots.json", "build-user.txt",
@@ -114,6 +115,11 @@ def render(inputs, out, platform, tooling):
     for file in ("LICENSE", "SECURITY.md"):
         copy_file(HERE.parent / file, out / file)
     copy_file(HERE / "package-ci.yml", out / ".github/workflows/package-ci.yml")
+    if any((out / "ci").glob("*/inherited-tap.json")):
+        caller = out / ".github/workflows/package-ci.yml"
+        workflow = caller.read_text()
+        require(workflow.count(TOOLING) == 4, "Expected matching baseline workflow and tooling pins")
+        caller.write_text(workflow.replace(TOOLING, TAP_TOOLING))
     (out / "tests/fixtures").mkdir(parents=True)
     (out / "tests/fixtures/README.md").write_text(
         "Add redistributable regression fixtures with provenance, license and hash. "

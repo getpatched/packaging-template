@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 
-from create import HERE, PLATFORM, TOOLING
+from create import HERE, PLATFORM, TOOLING, TAP_TOOLING
 
 
 def check(lab):
@@ -126,6 +126,15 @@ def check(lab):
             for name in ("smoke.sh", "compatibility.sh", "native-tests.json"):
                 assert (output / "ci" / target / name).read_bytes() == (inputs / "ci" / target / name).read_bytes()
             assert "releaseAccess" not in json.loads((output / "targets/ubuntu" / (target[7:] + ".json")).read_text())
+
+        tap = smoke.with_name("inherited-tap.json")
+        tap.write_text("[]")
+        alternate = root / "tap" / output.name
+        alternate.parent.mkdir()
+        subprocess.run([*command[:-1], alternate], check=True, capture_output=True)
+        assert (alternate / "ci/ubuntu-jammy-amd64/inherited-tap.json").read_bytes() == tap.read_bytes()
+        assert (alternate / ".github/workflows/package-ci.yml").read_text() == workflow.replace(TOOLING, TAP_TOOLING)
+        shutil.rmtree(alternate.parent)
 
         def git(*args):
             subprocess.run(["git", "-C", output, *args], check=True)
