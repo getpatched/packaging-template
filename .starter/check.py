@@ -133,7 +133,8 @@ def check(lab):
         alternate.parent.mkdir()
         subprocess.run([*command[:-1], alternate], check=True, capture_output=True)
         assert (alternate / "ci/ubuntu-jammy-amd64/inherited-tap.json").read_bytes() == tap.read_bytes()
-        assert (alternate / ".github/workflows/package-ci.yml").read_text() == workflow.replace(TOOLING, TAP_TOOLING)
+        expected_caller = workflow.replace(TOOLING, TAP_TOOLING).replace("  contents: read", '  contents: read\n  pull-requests: read\n  statuses: read')
+        assert (alternate / ".github/workflows/package-ci.yml").read_text() == expected_caller
         shutil.rmtree(alternate.parent)
 
         def git(*args):
