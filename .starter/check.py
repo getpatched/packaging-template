@@ -119,6 +119,10 @@ def check(lab):
         assert "ci/ubuntu-jammy-amd64/test-matrix.json" in (output / "README.md").read_text()
         expected = ["ubuntu-focal-amd64", "ubuntu-jammy-amd64"]
         assert [x["target"] for x in json.loads(matrix)["include"]] == expected
+        licensing = json.loads((output / "package-manifest.json").read_text())["licensing"]
+        assert licensing["earlyBinaryLicenseId"] is None and licensing["earlyBinaryTermsFile"] is None
+        assert "channelTermsFile" not in licensing and not any((output / "LICENSES").glob("GETPATCHED-*"))
+        assert "Component licenses govern redistribution" in (output / "README.md").read_text()
         assert not (output / "requests").exists() and not (output / ".starter").exists()
         assert (output / ".github/workflows/package-ci.yml").read_text() == workflow
         assert subprocess.run(command, capture_output=True).returncode
