@@ -142,6 +142,11 @@ The linked target files pin archive inputs and checksums. Container tests share 
 There is no kernel support claim. Check the CI logs for distribution tests, extra upstream suites,
 installed-package checks, signed source retrieval and paired scan evidence.
 
+Future official builds require a separate release review. Sponsor access to the
+official binary channel lasts seven days before public eligibility. Keep source,
+notices and recipes public. Component licenses govern redistribution. Never share
+channel credentials. This stock recipe grants no release authority.
+
 See the [maintainer handbook](https://github.com/getpatched/docs) before adding patches or requesting publication.
 [MIT](LICENSE) covers GetPatched contributions. Preserve [third-party notices](LICENSES/).
 """)
@@ -149,6 +154,13 @@ See the [maintainer handbook](https://github.com/getpatched/docs) before adding 
     subprocess.run([sys.executable, "-EBs", tooling / "scripts/recipe_ci.py", "--platform", platform,
                     "--recipe", out, "--repository", repository], check=True,
                    env={k: v for k, v in os.environ.items() if k != "GITHUB_OUTPUT"})
+    # Stock recipes stay compatible with pinned baseline validators.
+    # Channel acceptance belongs to the reviewed candidate, never the template.
+    licensing = json.loads((out / "package-manifest.json").read_text())["licensing"]
+    require(licensing["earlyBinaryLicenseId"] is None and licensing["earlyBinaryTermsFile"] is None
+            and "channelTermsFile" not in licensing
+            and not any((out / "LICENSES").glob("GETPATCHED-*")),
+            "Baseline must be free of sponsor terms")
     return repository.split("/")[1]
 
 
